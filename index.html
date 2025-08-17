@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EX vs Zombies: Warfare Zones</title>
+  <style>
+    :root{
+      --bg1:#0b0f1a;--bg2:#141a2a;--accent:#79ffa8;--accent2:#7dd3fc;--danger:#ff6b6b;--gold:#ffd166;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,"Helvetica Neue",Arial}
+    body{display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 70% -10%, #1b2240 0%, #0d1224 40%, #070a14 100%), linear-gradient(180deg,var(--bg1),var(--bg2));color:#e5e7eb;}
+
+    header{
+      display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #1f2937;background:linear-gradient(180deg,#0f1426aa,#0b0f1acc);
+      backdrop-filter: blur(6px);
+    }
+    .title{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+    .pill{padding:4px 10px;border:1px solid #293548;color:#cbd5e1;border-radius:999px;font-size:12px;}
+    .stats{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .heart{filter:drop-shadow(0 0 6px #ff8282)}
+    .btn{appearance:none;border:none;background:#1f2937;color:#e5e7eb;padding:8px 12px;border-radius:12px;cursor:pointer;font-weight:700;transition:.2s;}
+    .btn:hover{transform:translateY(-1px);background:#263246}
+    .btn:active{transform:translateY(0)}
+    .toggle{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #243044;border-radius:10px;background:#0b1220}
+
+    #gameWrap{position:relative;flex:1;min-height:400px}
+    canvas{width:100%;height:100%;display:block;outline:none}
+
+    .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .card{pointer-events:auto;max-width:860px;margin:0 16px;background:linear-gradient(180deg,#0d1324,#0b0f1a);border:1px solid #1f2a3d;border-radius:20px;box-shadow:0 10px 40px #0008;padding:20px}
+    .card h1,.card h2{margin:.2em 0}
+    .grid{display:grid;gap:12px}
+    .grid.cols2{grid-template-columns:1fr 1fr}
+    .grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .kbd{background:#111827;border:1px solid #374151;padding:2px 6px;border-radius:6px;font-size:12px}
+    .tips{font-size:13px;color:#a5b4fc}
+    .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #2b3750;border-radius:999px;padding:4px 10px;font-size:12px;background:#0a111f}
+
+    .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:10px 14px;border-radius:12px;border:1px solid #263246;background:#0a1222;color:#cfe8ff;box-shadow:0 8px 20px #0007;opacity:0;transition:opacity .3s,transform .3s}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    footer{padding:8px 12px;border-top:1px solid #1f2937;font-size:12px;color:#94a3b8;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span style="font-size:20px">🧟‍♂️</span>
+      <div>
+        <div>EX vs Zombies: <span style="color:var(--accent2);font-weight:900">Warfare Zones</span></div>
+        <div style="font-size:12px;color:#9ca3af">Levels up to 10,000 • Special Weapons per Level • Auto-Save • SFX • 3 Lives</div>
+      </div>
+      <span class="pill" id="levelPill">Level 1</span>
+    </div>
+    <div class="stats">
+      <span id="lives"></span>
+      <span class="badge" id="weaponBadge">Level Weapon: Ice Breaker ❄️</span>
+      <label class="toggle"><input type="checkbox" id="sfxToggle" checked/> SFX</label>
+      <label class="toggle"><input type="checkbox" id="smartToggle" checked/> Smarter Zombies</label>
+      <button class="btn" id="pauseBtn">⏸ Pause</button>
+      <button class="btn" id="resetBtn">🔁 New Game</button>
+    </div>
+  </header>
+  <div id="gameWrap">
+    <canvas id="game" tabindex="0" aria-label="Game Canvas"></canvas>
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1>EX VS ZOMBIES — WARFARE ZONES</h1>
+        <p class="tips">✅ Permanent base preserved & optimized • 🔊 Sound effects • ❤️ 3 lives • 🧠 Smarter tracking • 💾 Auto-save</p>
+        <div class="grid cols3">
+          <div>
+            <h3>🎮 Controls</h3>
+            <p><span class="kbd">A</span>/<span class="kbd">←</span> Left • <span class="kbd">D</span>/<span class="kbd">→</span> Right<br>
+            <span class="kbd">Space</span> Rapid-Fire (10 bullets/press)<br>
+            <span class="kbd">P</span> Pause • <span class="kbd">Enter</span> Start</p>
+          </div>
+          <div>
+            <h3>🔫 Special Weapons</h3>
+            <p>May lalabas na item bawat level — barilin para i-activate (once per level):</p>
+            <ul>
+              <li>Lv 1–1000: <b>Ice Breaker</b> ❄️ Freeze all zombies (1s)</li>
+              <li>Lv 1001–1999: <b>Nuke</b> 💣 Instant wipe</li>
+              <li>Lv 2000–9999: <b>Backup</b> 🤝 2 AI allies help until end</li>
+            </ul>
+          </div>
+          <div>
+            <h3>💾 Progress</h3>
+            <p>Auto-save enabled. Maaari mong ipagpatuloy ang huling level at lives.</p>
+            <div id="continueBox" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <p class="tips">Theme lines included: “MAHAL KO SI THIRD PARTY IWAN SI EX!!!” at Game Over dialog as requested.</p>
+        <button class="btn" id="startBtn">▶️ Start</button>
+      </div>
+    </div>
+    <div class="overlay" id="gameOverOverlay" style="display:none">
+      <div class="card">
+        <h2 style="color:var(--danger)">GAME OVER</h2>
+        <p>NAKIPAGBREAK NA SYA SAYO — SI EX MO MAY THIRD PARTY NA 😢</p>
+        <p class="tips">“Game Over: Break na kayo may third party na ang ex mo hindi ka nya mahal! Play Again”</p>
+        <button class="btn" id="playAgainBtn">🔁 Play Again</button>
+      </div>
+    </div>
+    <div class="toast" id="toast">Ready</div>
+  </div>
+  <footer>
+    <span>❄️ Ice Breaker • 💣 Nuke • 🤝 Backup • 🎯 10,000 Levels • ⚡ 10 bullets/press</span>
+  </footer>
+
+  <script>
+  (()=>{
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const levelPill = document.getElementById('levelPill');
+    const livesSpan = document.getElementById('lives');
+    const weaponBadge = document.getElementById('weaponBadge');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const sfxToggle = document.getElementById('sfxToggle');
+    const smartToggle = document.getElementById('smartToggle');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const toast = document.getElementById('toast');
+    const continueBox = document.getElementById('continueBox');
+
+    // Resize
+    const resize=()=>{canvas.width=canvas.clientWidth*devicePixelRatio;canvas.height=canvas.clientHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)};
+    new ResizeObserver(resize).observe(canvas);
+
+    // Simple SFX via WebAudio
+    let actx=null;
+    const ensureAudio=()=>{ if(!actx && sfxToggle.checked){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } };
+    const beep=(freq=440,dur=0.07,type='square',gain=0.03)=>{ if(!sfxToggle.checked) return; ensureAudio(); if(!actx) return; const o=actx.createOscillator(); const g=actx.createGain(); o.type=type; o.frequency.value=freq; g.gain.value=gain; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+dur); };
+    const clickSfx=()=>beep(900,0.05,'square',0.05);
+    const hitSfx=()=>beep(200,0.08,'triangle',0.06);
+    const killSfx=()=>beep(120,0.12,'sawtooth',0.08);
+    const powerSfx=()=>{beep(600,0.08,'sine',0.04); setTimeout(()=>beep(800,0.08,'sine',0.04),60)};
+
+    // Game State
+    let running=false, paused=false;
+    const SAVE_KEY='exwz_save_v10';
+    const save=(obj)=>{ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(obj)); }catch(e){} };
+    const load=()=>{ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){return null} };
+    const clearSave=()=>{ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} };
+
+    let state;
+    function newGame(level=1){
+      state={ level:Math.min(Math.max(1,level),10000), lives:3, score:0, bullets:[], zombies:[], allies:[], particles:[], powerup:null, powerUsed:false, nextShotTime:0, lastSpawn:0, frozenUntil:0 };
+      updateUI();
+      spawnLevel();
+      save({level:state.level,lives:state.lives});
+    }
+
+    function updateUI(){
+      levelPill.textContent = `Level ${state?.level||1}`;
+      const hearts = Array.from({length:3},(_,i)=>`<span class="heart">${i < (state?.lives||3) ? '❤️' : '🖤'}</span>`).join(' ');
+      livesSpan.innerHTML = hearts;
+      weaponBadge.textContent = `Level Weapon: ${weaponNameForLevel(state?.level||1)}`;
+    }
+
+    function weaponNameForLevel(lv){
+      if(lv<=1000) return 'Ice Breaker ❄️';
+      if(lv<=1999) return 'Nuke 💣';
+      return 'Backup 🤝';
+    }
+
+    function showToast(msg){
+      toast.textContent=msg; toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'),1200);
+    }
+
+    // Entities
+    const rand=(a,b)=>Math.random()*(b-a)+a;
+    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+    const player={x:0.5,y:0.92,w:38,h:20,speed:0.5, vx:0}; // normalized positions used with canvas size
+
+    function spawnLevel(){
+      const {level}=state;
+      state.bullets.length=0; state.particles.length=0; state.allies.length=0; state.zombies.length=0; state.powerup=null; state.powerUsed=false; state.frozenUntil=0;
+      // Enemy scaling
+      const count = Math.min(6 + Math.floor(level*0.35), 120);
+      for(let i=0;i<count;i++){
+        state.zombies.push(spawnZombie());
+      }
+      // Powerup spawns after small delay
+      setTimeout(()=>{ if(!state.powerUsed && running) state.powerup=spawnPowerup(); }, 1200);
+      showToast(`Level ${level} — ${weaponNameForLevel(level)}`);
+    }
+
+    function spawnZombie(){
+      const side = Math.random()<0.5 ? -0.05 : 1.05;
+      return { x: side, y: rand(0.05,0.6), w:26, h:22, speed:rand(0.04,0.09), hp:1 + Math.floor(state.level/30), frozen:false, frozenUntil:0, sway:rand(0,Math.PI*2) };
+    }
+
+    function spawnPowerup(){
+      return { x: rand(0.15,0.85), y: rand(0.2,0.5), r:14, alive:true };
+    }
+
+    function spawnAlly(x){
+      return { x, y:0.85, cd:0, rate:450 };
+    }
+
+    function fireBullet(x,y,vx=0,vy=-0.9,from='player'){
+      state.bullets.push({x,y,vx,vy,w:4,h:10,from});
+      clickSfx();
+    }
+
+    // Controls
+    const keys={};
+    window.addEventListener('keydown',e=>{
+      if(['ArrowLeft','ArrowRight','a','d','A','D',' '].includes(e.key)) e.preventDefault();
+      if(e.key==='p' || e.key==='P'){ togglePause(); return; }
+      if(e.key==='Enter' && !running){ start(); return; }
+      if(!running || paused) return;
+      keys[e.key]=true;
+      if(e.key===' '){ // Rapid-fire burst: 10 bullets per press
+        const now=performance.now();
+        if(now < state.nextShotTime) return;
+        state.nextShotTime=now+120; // small lockout per press
+        for(let i=0;i<10;i++){
+          setTimeout(()=>{
+            fireBullet(player.x, player.y-0.02, 0, -1.2);
+          }, i*40);
+        }
+      }
+    });
+    window.addEventListener('keyup',e=>{ keys[e.key]=false; });
+
+    // Buttons
+    startBtn.onclick=()=>start();
+    playAgainBtn.onclick=()=>{ gameOverOverlay.style.display='none'; startOverlay.style.display='flex'; running=false; };
+    pauseBtn.onclick=()=>togglePause();
+    resetBtn.onclick=()=>{ if(confirm('Start a NEW GAME? This will erase saved progress.')){ clearSave(); startOverlay.style.display='flex'; running=false; } };
+
+    function togglePause(){
+      if(!running) return; paused=!paused; showToast(paused?'Paused ⏸':'Resumed ▶️');
+    }
+
+    function start(){
+      // Continue options
+      const saved=load();
+      if(saved && saved.level && saved.lives){ newGame(saved.level); state.lives=saved.lives; }
+      else newGame(1);
+      startOverlay.style.display='none'; gameOverOverlay.style.display='none'; running=true; paused=false; canvas.focus();
+      lastTime=performance.now(); requestAnimationFrame(loop);
+    }
+
+    // Continue UI on load
+    (function setupContinue(){
+      const saved=load();
+      if(saved && saved.level){
+        const btn=document.createElement('button'); btn.className='btn'; btn.textContent=`Continue Level ${saved.level} (❤ ${saved.lives||3})`;
+        btn.onclick=()=>{ newGame(saved.level); state.lives=saved.lives||3; startOverlay.style.display='none'; running=true; paused=false; canvas.focus(); lastTime=performance.now(); requestAnimationFrame(loop); };
+        continueBox.innerHTML=''; continueBox.appendChild(btn);
+      }else{
+        continueBox.innerHTML='<span class="tips">Walang save data pa.</span>';
+      }
+    })();
+
+    // Loop
+    let lastTime=0;
+    function loop(ts){
+      if(!running){ return; }
+      const dt=Math.min(32,(ts-lastTime))/1000; lastTime=ts;
+      if(!paused){
+        update(dt);
+        draw();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function update(dt){
+      // Move player
+      const speed = player.speed * dt;
+      if(keys['ArrowLeft']||keys['a']||keys['A']) player.x-=speed;
+      if(keys['ArrowRight']||keys['d']||keys['D']) player.x+=speed;
+      player.x=clamp(player.x, 0.05, 0.95);
+
+      // Allies auto-fire
+      for(const ally of state.allies){
+        ally.cd -= dt*1000; if(ally.cd<=0){
+          const target = nearestZombie(ally.x, ally.y-0.1);
+          if(target){
+            const dx=(target.x-ally.x), dy=(target.y-ally.y);
+            const mag=Math.hypot(dx,dy)||1; const vx=dx/mag*1.1, vy=dy/mag*1.1;
+            fireBullet(ally.x, ally.y-0.02, vx, vy, 'ally');
+            ally.cd = ally.rate;
+          }
+        }
+      }
+
+      // Bullets
+      for(const b of state.bullets){ b.x+=b.vx*dt; b.y+=b.vy*dt; }
+      state.bullets = state.bullets.filter(b=>b.y>-0.1 && b.y<1.05 && b.x>-0.05 && b.x<1.05);
+
+      // Zombies movement (smarter tracking)
+      const smart = smartToggle.checked;
+      const nowms = performance.now();
+      for(const z of state.zombies){
+        const frozen = (nowms < Math.max(z.frozenUntil, state.frozenUntil));
+        if(frozen) continue;
+        // drift forward with sway
+        z.sway += dt*2;
+        z.y += (0.02 + z.speed*dt*4) * 0.25; // slow descent
+        z.x += Math.sin(z.sway)*0.0009;
+        // smarter lateral tracking towards player
+        if(smart){
+          const targetX = player.x + (state.bullets.length%2===0? 0.03 : -0.03); // tiny prediction wiggle
+          z.x += clamp((targetX - z.x)*0.015, -0.01, 0.01);
+        }
+        // bounds
+        z.x=clamp(z.x,0.02,0.98); z.y=clamp(z.y,0.02,0.98);
+        // reached player line?
+        if(z.y>0.9){
+          // hit!
+          damagePlayer();
+          z.y=0.2; z.x=rand(0.05,0.95);
+        }
+      }
+
+      // Bullet collisions
+      const bullets = state.bullets;
+      for(let i=bullets.length-1;i>=0;i--){
+        const b=bullets[i];
+        // powerup collision (circle)
+        if(state.powerup && state.powerup.alive){
+          const dx=(b.x-state.powerup.x), dy=(b.y-state.powerup.y);
+          if(Math.hypot(dx,dy) < (state.powerup.r/ canvas.width * canvas.clientWidth + 0.02)){ // tolerant
+            bullets.splice(i,1);
+            triggerPowerup();
+            continue;
+          }
+        }
+        // zombie collision
+        for(let j=state.zombies.length-1;j>=0;j--){
+          const z=state.zombies[j];
+          if(hitRect(b.x,b.y, z.x,z.y, z.w,z.h)){
+            state.zombies[j].hp -= 1;
+            hitSfx();
+            if(state.zombies[j].hp<=0){
+              state.zombies.splice(j,1); killSfx();
+              spawnBurst(z.x,z.y);
+            }
+            bullets.splice(i,1);
+            break;
+          }
+        }
+      }
+
+      // Check win
+      if(state.zombies.length===0){
+        // next level
+        state.level = Math.min(10000, state.level+1);
+        save({level:state.level,lives:state.lives});
+        updateUI();
+        setTimeout(spawnLevel, 600);
+        showToast(`Level Up! Now ${state.level}`);
+      }
+    }
+
+    function damagePlayer(){
+      state.lives -= 1; updateUI();
+      beep(150,0.15,'sawtooth',0.1);
+      if(state.lives<=0){
+        gameOver();
+      }
+    }
+
+    function gameOver(){
+      running=false; paused=false; clearSave();
+      setTimeout(()=>{ gameOverOverlay.style.display='flex'; }, 200);
+    }
+
+    function triggerPowerup(){
+      if(state.powerUsed) return; state.powerUsed=true; powerSfx();
+      const lv=state.level;
+      if(lv<=1000){
+        // ICE BREAKER — freeze all for 1s
+        state.frozenUntil = performance.now()+1000;
+        showToast('❄️ ICE BREAKER: Frozen 1s');
+      }else if(lv<=1999){
+        // NUKE — wipe
+        showToast('💣 NUKE!');
+        state.zombies.length=0; killSfx();
+      }else{
+        // BACKUP — 2 allies
+        showToast('🤝 BACKUP: Allies joined');
+        state.allies.push(spawnAlly(0.18));
+        state.allies.push(spawnAlly(0.82));
+      }
+      // Powerup consumed
+      if(state.powerup) state.powerup.alive=false;
+    }
+
+    function nearestZombie(x,y){
+      let best=null, bestD=1e9;
+      for(const z of state.zombies){
+        const d=(z.x-x)**2 + (z.y-y)**2;
+        if(d<bestD){bestD=d; best=z;}
+      }
+      return best;
+    }
+
+    function hitRect(px,py, rx,ry, rw,rh){
+      // convert rw,rh from pixels-ish to normalized threshold
+      const nx=rw/(canvas.clientWidth||1), ny=rh/(canvas.clientHeight||1);
+      return Math.abs(px-rx) < nx*0.5 && Math.abs(py-ry) < ny*0.5;
+    }
+
+    function spawnBurst(x,y){
+      for(let i=0;i<8;i++){
+        state.particles.push({x,y,vx:Math.cos(i*Math.PI/4)*rand(0.2,0.6),vy:Math.sin(i*Math.PI/4)*rand(0.2,0.6),life:rand(0.2,0.6)});
+      }
+    }
+
+    function draw(){
+      const w=canvas.width, h=canvas.height; // already scaled for DPR
+      ctx.clearRect(0,0,w,h);
+      // background grid
+      ctx.globalAlpha=0.6; ctx.strokeStyle='#101826'; ctx.lineWidth=1;
+      for(let i=0;i<14;i++){ ctx.beginPath(); ctx.moveTo(i*w/14,0); ctx.lineTo(i*w/14,h); ctx.stroke(); }
+      for(let j=0;j<9;j++){ ctx.beginPath(); ctx.moveTo(0,j*h/9); ctx.lineTo(w,j*h/9); ctx.stroke(); }
+      ctx.globalAlpha=1;
+
+      // Draw player
+      const px=player.x*w, py=player.y*h;
+      ctx.fillStyle='#93c5fd';
+      ctx.beginPath(); ctx.moveTo(px,py-14); ctx.lineTo(px-18,py+10); ctx.lineTo(px+18,py+10); ctx.closePath(); ctx.fill();
+
+      // Allies
+      for(const a of state.allies){
+        const ax=a.x*w, ay=a.y*h;
+        ctx.fillStyle='#79ffa8';
+        ctx.fillRect(ax-12, ay-8, 24, 16);
+      }
+
+      // Bullets
+      ctx.fillStyle='#e5e7eb';
+      for(const b of state.bullets){ ctx.fillRect(b.x*w-2, b.y*h-10, 4, 10); }
+
+      // Zombies
+      const now=performance.now();
+      for(const z of state.zombies){
+        const zx=z.x*w, zy=z.y*h;
+        const frozen = (now < Math.max(z.frozenUntil, state.frozenUntil));
+        ctx.fillStyle = frozen ? '#7dd3fc' : '#fca5a5';
+        ctx.fillRect(zx-z.w/2, zy-z.h/2, z.w, z.h);
+        // face
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(zx-6, zy-2, 4, 4); ctx.fillRect(zx+2, zy-2, 4, 4);
+      }
+
+      // Powerup
+      if(state.powerup && state.powerup.alive){
+        const p=state.powerup, x=p.x*w, y=p.y*h;
+        const grad=ctx.createRadialGradient(x,y,2,x,y,p.r);
+        grad.addColorStop(0,'#ffffff'); grad.addColorStop(1, state.level<=1000?'#7dd3fc': state.level<=1999?'#ffd166':'#79ffa8');
+        ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(x,y,p.r,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#1f2937'; ctx.stroke();
+      }
+
+      // Particles
+      for(let i=state.particles.length-1;i>=0;i--){
+        const p=state.particles[i]; p.x+=p.vx*0.016; p.y+=p.vy*0.016; p.life-=0.016; if(p.life<=0) state.particles.splice(i,1);
+        ctx.globalAlpha=Math.max(0,p.life);
+        ctx.fillStyle='#fde68a'; ctx.fillRect(p.x*w-2,p.y*h-2,4,4);
+        ctx.globalAlpha=1;
+      }
+
+      // Flavor line at top
+      ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.font='12px system-ui, sans-serif'; ctx.fillText('“MAHAL KO SI THIRD PARTY IWAN SI EX!!!”', 12, 18);
+    }
+
+    // Kick off sizing
+    resize();
+  })();
+  </script>
+</body>
+</html>
